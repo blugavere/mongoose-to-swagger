@@ -4,7 +4,7 @@
   "description": "Convert Mongoose schemas and models into OpenAPI / Swagger schema objects. Supports Mongoose 6, 7, 8 and 9.",
   "author": {
     "name": "Ben Lugavere",
-    "email": "b.lugavere@gmail.com",
+    "email": "ben@wilderinnovation.com",
     "url": "http://benlugavere.com"
   },
   "main": "dist/index.js",
