@@ -22,7 +22,8 @@ const output = {
   // A bare name is omitted at every depth; a dotted path omits just that field.
   omitFields: m2s(User, { omitFields: ['passwordHash', 'address.country', '_id'] }),
 
-  // `__v` and `id` are omitted by default; keep them with omitMongooseInternals: false.
+  // `__v` (Mongoose's version key) is omitted by default; keep it with omitMongooseInternals: false.
+  // An `id` field you declare yourself is always kept.
   // (`__v` is added when a schema is compiled into a model, so it shows up on models.)
   omitMongooseInternals: m2s({ schema: User.clone().add({ __v: Number }), modelName: 'User' }, { omitMongooseInternals: false }),
 };

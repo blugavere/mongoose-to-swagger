@@ -94,7 +94,7 @@ See the [examples README](examples/README.md) for how to run each one.
 m2s(Model, {
   props: ['default', 'example'],    // extra meta props to copy (default: none)
   omitFields: ['_id', 'address.country'],
-  omitMongooseInternals: true,      // drop __v and id (default: true)
+  omitMongooseInternals: true,      // drop the __v version key (default: true)
   refs: false,                      // emit $ref for ObjectId refs (default: false)
   openapi: '3.1',                   // how to write nullable fields (default: not emitted)
   nullable: 'optional',             // which fields are nullable (default: 'default-null')
@@ -106,7 +106,7 @@ m2s(Model, {
 |---|---|---|
 | `props` | `[]` | Extra options to copy from a path onto its schema. `description`, `enum` and `required` are always extracted. A `null` value is kept (`default: null`); functions (`default: Date.now`) are skipped. Structural keys (`type`, `items`, `properties`, …) are never overwritten. |
 | `omitFields` | `[]` | A bare name (`'_id'`) is omitted at every depth. A dotted path (`'address.country'`) omits only that field, including inside subdocuments and document arrays. |
-| `omitMongooseInternals` | `true` | Omits `__v` and `id`. |
+| `omitMongooseInternals` | `true` | Omits `__v`, the version key Mongoose adds. An `id` field your schema declares is always kept. Mongoose's own `id` virtual only appears when the schema serializes virtuals (see `virtuals`). |
 | `openapi` | unset | The spec dialect for nullable fields (`default: null`): `'2.0'` → `x-nullable: true`, `'3.0'` → `nullable: true`, `'3.1'` → `type: ['string', 'null']` (and `null` joins an `enum`). Unset: nullability is not emitted, as in 1.x. |
 | `nullable` | `'default-null'` | Which fields are nullable when `openapi` is set: fields with `default: null`, or `'optional'` for every field that isn't required. Mongoose stores `null` for any optional path, so `'optional'` is the accurate choice for documents read back from the database. Array elements are never marked. |
 | `virtuals` | `'auto'` | With `toJSON: { virtuals: true }` on a schema, Mongoose puts `id` and other virtuals in the JSON, so they're documented (`id` as a read-only string, others as `{ readOnly: true }`). `false` never includes them. Populate virtuals are skipped. |

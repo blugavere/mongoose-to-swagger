@@ -11,7 +11,11 @@
  */
 
 const DEFAULT_META_PROPS = ['enum', 'required', 'description'];
-const MONGOOSE_INTERNALS = ['__v', 'id'];
+/**
+ * Paths Mongoose adds on its own. Only `__v` qualifies: Mongoose's own `id` is a virtual, which is never a
+ * schema path, so an `id` path is always one the schema declared and is kept like any other field.
+ */
+const MONGOOSE_INTERNALS = ['__v'];
 const MAX_DEPTH = 64;
 /** Keys a custom meta prop may never overwrite, or the output would stop being a schema. */
 const STRUCTURAL_KEYS = new Set(['type', 'items', 'properties', 'additionalProperties', 'anyOf', '$ref']);
@@ -29,7 +33,10 @@ namespace documentModel {
      * (`'address.country'`) omits only that field.
      */
     omitFields?: string[];
-    /** Omit `__v` and `id` (default `true`). */
+    /**
+     * Omit `__v`, the version key Mongoose adds (default `true`). An `id` field the schema declares is
+     * always kept; Mongoose's own `id` virtual is only included when the schema serializes virtuals.
+     */
     omitMongooseInternals?: boolean;
     /**
      * Emit `$ref` for ObjectId fields that declare a `ref`, instead of `{ type: 'string' }`.
@@ -323,7 +330,7 @@ interface Entry extends Converted {
 
 const collectFields = (schema: any, ctx: Context, basePath: string): Entry[] => {
   const withVirtuals = ctx.virtuals && serializesVirtuals(schema);
-  const internals = ctx.omitInternals ? MONGOOSE_INTERNALS.filter(name => !(withVirtuals && name === 'id')) : [];
+  const internals = ctx.omitInternals ? MONGOOSE_INTERNALS : [];
   const entries = entriesFromNodes(buildPathTree(schema), { ...ctx, levelOmit: new Set(internals) }, basePath);
   if (withVirtuals) {
     entries.push(...virtualEntries(schema, ctx, basePath, entries));

@@ -318,6 +318,25 @@ describe('reported issues and pull requests', () => {
     });
   });
 
+  describe('declared id fields are kept (found dogfooding in creative-studio)', () => {
+    it('keeps an id path the schema declares, including its required flag', () => {
+      const out = m2s(new Schema({ id: { type: String, required: true }, name: String }, { _id: false }));
+      expect(out.properties.id).to.deep.equal({ type: 'string' });
+      expect(out.required).to.deep.equal(['id']);
+    });
+
+    it("still leaves out Mongoose's own id virtual, and __v", () => {
+      const Model = mongoose.model(`InternalsModel${++modelCounter}`, new Schema({ name: String }));
+      const out = m2s(Model);
+      expect(out.properties).to.not.have.any.keys('id', '__v');
+    });
+
+    it('omitFields can still drop a declared id', () => {
+      const out = m2s(new Schema({ id: String, name: String }), { omitFields: ['id'] });
+      expect(out.properties).to.not.have.property('id');
+    });
+  });
+
   describe('upstream #19: excluding _id', () => {
     it('omitFields: ["_id"] removes _id everywhere', () => {
       const out = m2s(new Schema({ sub: new Schema({ a: String }), list: [{ b: String }] }), { omitFields: ['_id'] });

@@ -269,7 +269,9 @@ describe('index.test.ts', () => {
         omitMongooseInternals: true, // default, but be explicit for the test
       }).properties;
       expect(propsFullOmit.name).to.exist;
-      expect(propsFullOmit.id).to.not.exist;
+      // 2.0: `id` is declared on this schema, so it is real data and is kept. 1.x dropped it (and
+      // asserted that here); only Mongoose's own `id` virtual is left out by default.
+      expect(propsFullOmit.id).to.exist;
       expect(propsFullOmit._id).to.exist;
       expect(propsFullOmit.__v).to.not.exist;
     });

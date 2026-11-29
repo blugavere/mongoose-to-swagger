@@ -38,6 +38,7 @@ The converter now walks Mongoose's compiled SchemaTypes (`schema.paths`) instead
 
 ### Changed (breaking)
 
+- An `id` field the schema declares is kept. 1.x dropped it whenever `omitMongooseInternals` was on, which is the default. `omitMongooseInternals` now only omits `__v`; Mongoose's own `id` virtual is still left out unless the schema serializes virtuals. This is the one assertion in the original 1.x tests that changed.
 - The model's root schema has `type: 'object'`. Without it, a `$ref` to the model accepted any non-object value.
 - Inline document arrays (`[{ body: String }]`) include the `_id` that Mongoose adds to each element.
 - Plain nested objects carry their own `required` list, and are required on their parent when any of their fields is.
