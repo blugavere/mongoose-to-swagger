@@ -32,7 +32,7 @@
     "test:package": "node scripts/test-package.mjs",
     "coverage": "c8 --reporter=text --reporter=lcov mocha",
     "prepublishOnly": "npm run typecheck && npm run lint && npm run test:matrix && npm run build && npm run test:package",
-    "demo": "tsx examples/demo/src/app.ts"
+    "demo": "tsx examples/05-express-swagger-ui.ts"
   },
   "license": "MIT",
   "files": [

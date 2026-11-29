@@ -76,7 +76,17 @@ doc.components.schemas[title] = schema;            // OpenAPI 3.x
 // doc.definitions[title] = m2s(Cat, { refs: '#/definitions/' });   // Swagger 2.0
 ```
 
-See [`examples/openapi.js`](examples/openapi.js) for a complete document, and the **live demo** in [`examples/demo`](examples/demo): an Express app that serves its model's Swagger 2.0 and OpenAPI 3.1 documents in Swagger UI (`npm run demo` → http://localhost:3000).
+## Examples
+
+[`examples/`](examples) has one runnable file per use case. Each one prints its output, apart from the live Swagger UI server:
+
+- [basic model](examples/01-basic.ts)
+- [options](examples/02-options.ts)
+- [a full OpenAPI 3.1 document with `$ref`s](examples/03-openapi-document.ts)
+- [validators and nullable fields](examples/04-validation-and-null.ts)
+- [Express + Swagger UI](examples/05-express-swagger-ui.ts): `npm run demo` → http://localhost:3000
+
+See the [examples README](examples/README.md) for how to run each one.
 
 ## Options
 

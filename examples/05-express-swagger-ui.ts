@@ -1,16 +1,19 @@
 /**
- * Live demo: an Express app that documents its Mongoose model with mongoose-to-swagger and
- * serves the result in Swagger UI.
+ * 05 — Express + Swagger UI: a live API that documents its Mongoose models and serves them in Swagger UI.
  *
- *   npm run demo        → http://localhost:3000
+ *   npm run demo          (or: npx tsx examples/05-express-swagger-ui.ts)
+ *   open http://localhost:3000
  *
- * The same model is published two ways: a Swagger 2.0 document at /swagger and an
- * OpenAPI 3.1 document at /openapi.json. Swagger UI has a picker for both.
+ * Routes:
+ *   /              Swagger UI (examples/swagger-ui.html), with a picker for both documents
+ *   /openapi.json  OpenAPI 3.1  (refs: true,              openapi: '3.1')
+ *   /swagger       Swagger 2.0  (refs: '#/definitions/', openapi: '2.0')
+ *   /cats          sample data that matches the published schema
  */
 import path from 'path';
 import express from 'express';
 import mongoose, { Schema } from 'mongoose';
-import m2s = require('../../../lib');
+import m2s, { type Options } from 'mongoose-to-swagger';
 
 const Paw = new Schema({
   numToes: {
@@ -74,7 +77,7 @@ const cats = [
 ];
 
 /** Strip `title` off a model schema; documents key their schemas by name already. */
-const component = (model: any, options: m2s.Options = {}) => {
+const component = (model: any, options: Options = {}) => {
   const { title, ...rest } = m2s(model, { props: ['default'], ...options });
   return [title as string, rest] as const;
 };
@@ -138,7 +141,9 @@ app.get('/openapi.json', (_req, res) => {
 });
 // Swagger UI's static assets, straight from the swagger-ui-dist package
 app.use('/swagger-ui', express.static(path.dirname(require.resolve('swagger-ui-dist/package.json'))));
-app.use('/', express.static(path.join(__dirname, '../public')));
+app.get('/', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'swagger-ui.html'));
+});
 
 if (require.main === module) {
   const port = Number(process.env.PORT ?? 3000);

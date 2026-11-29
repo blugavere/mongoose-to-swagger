@@ -19,11 +19,16 @@
     "types": [
       "node",
       "mocha"
-    ]
+    ],
+    "paths": {
+      "mongoose-to-swagger": [
+        "./lib/index.ts"
+      ]
+    }
   },
   "include": [
     "lib",
     "test",
-    "examples/demo/src"
+    "examples"
   ]
 }

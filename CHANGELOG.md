@@ -72,7 +72,10 @@ I converted 98 Mongoose models from 11 production repos (Mongoose 8.6 to 9.13; 9
   - a cross-version output check
   - a round-trip property test against real Mongoose documents
   - a packed-tarball smoke test (CJS, ESM and TypeScript)
-- The live demo (`examples/demo`, `npm run demo`) is rebuilt on Express 5, Mongoose 9 and Swagger UI 5. Swagger UI now comes from `swagger-ui-dist` instead of a vendored 2017 copy, which supersedes the open Dependabot PRs. It serves Swagger 2.0 and OpenAPI 3.1 documents side by side, and `test/demo.test.ts` runs it in CI. `examples/openapi.js` is new.
+- `examples/` is reorganized into one runnable file per use case (see `examples/README.md`): basic model, options, a full OpenAPI 3.1 document, validators and nullable fields, and the live Express + Swagger UI demo (`npm run demo`).
+  - The demo moved from `examples/demo` and is rebuilt on Express 5, Mongoose 9 and Swagger UI 5. Swagger UI now comes from `swagger-ui-dist` instead of a vendored 2017 copy, which supersedes the open Dependabot PRs.
+  - The examples need no separate install or build.
+  - `test/examples.test.ts` runs every example in CI.
 
 ### Not changed
 

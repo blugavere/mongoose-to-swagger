@@ -1,21 +1,74 @@
 /**
- * The live demo (examples/demo) must keep working: start it, fetch every route, validate both
- * documents, and check its sample data against the schema it publishes.
+ * Every example in examples/ must keep working. 01–04 are run exactly as the README says
+ * (`npx tsx examples/<file>`) and their printed output is checked. 05 is started as a server:
+ * every route is fetched, both documents are validated, and its sample data is checked against
+ * the schema it publishes.
  */
 import { expect } from 'chai';
+import { execFileSync } from 'child_process';
+import path from 'path';
 import type { AddressInfo } from 'net';
 import type { Server } from 'http';
 import SwaggerParser from '@apidevtools/swagger-parser';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 
-describe('live demo (examples/demo)', () => {
+const root = path.join(__dirname, '..');
+const runExample = (file: string): any => {
+  const stdout = execFileSync(process.execPath, ['--import', 'tsx', path.join('examples', file)], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_OPTIONS: '' },
+  });
+  return JSON.parse(stdout);
+};
+
+describe('examples', function () {
+  this.timeout(30000);
+
+  it('01-basic prints the schema for a model', () => {
+    const out = runExample('01-basic.ts');
+    expect(out.title).to.equal('Cat');
+    expect(out.type).to.equal('object');
+    expect(out.required).to.deep.equal(['name']);
+    expect(out.properties.color.enum).to.deep.equal(['black', 'tabby', 'white']);
+    expect(out.properties.vaccinations.items.required).to.deep.equal(['name']);
+  });
+
+  it('02-options shows props, omitFields and omitMongooseInternals', () => {
+    const out = runExample('02-options.ts');
+    expect(out.props.properties.email.example).to.equal('ada@example.com');
+    expect(out.props.properties.plan.default).to.equal('free');
+    expect(out.omitFields.properties).to.not.have.any.keys('passwordHash', '_id');
+    expect(out.omitFields.properties.address.properties).to.have.keys('street', 'city');
+    expect(out.omitMongooseInternals.properties).to.have.property('__v');
+  });
+
+  it('03-openapi-document prints a valid OpenAPI 3.1 document with $refs', async () => {
+    const doc = runExample('03-openapi-document.ts');
+    expect(doc.components.schemas.Post.properties.author).to.deep.equal({ $ref: '#/components/schemas/User' });
+    await SwaggerParser.validate(structuredClone(doc));
+  });
+
+  it('04-validation-and-null shows validators and nullable fields per spec version', () => {
+    const out = runExample('04-validation-and-null.ts');
+    expect(out['openapi 3.1'].rating).to.deep.equal({ type: 'number', minimum: 1, maximum: 5 });
+    expect(out['openapi 3.1'].slug.pattern).to.equal('^[a-z0-9-]+$');
+    expect(out['openapi 2.0'].editedAt['x-nullable']).to.equal(true);
+    expect(out['openapi 3.0'].editedAt.nullable).to.equal(true);
+    expect(out['openapi 3.1'].editedAt.type).to.deep.equal(['string', 'null']);
+    expect(out['openapi 3.1'].body).to.deep.equal({ type: 'string' });
+    expect(out['openapi 3.1, nullable optional'].body).to.deep.equal({ type: ['string', 'null'] });
+  });
+});
+
+describe('examples/05-express-swagger-ui (live server)', () => {
   let server: Server;
   let base: string;
 
   before(async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { app } = require('../examples/demo/src/app');
+    const { app } = require('../examples/05-express-swagger-ui');
     server = app.listen(0);
     await new Promise(resolve => server.once('listening', resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
