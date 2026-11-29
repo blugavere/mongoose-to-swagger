@@ -23,6 +23,9 @@ The converter now walks Mongoose's compiled SchemaTypes (`schema.paths`) instead
 
 ### Added
 
+- Validators with a JSON Schema equivalent: `min`/`max` → `minimum`/`maximum`, `minlength`/`maxlength` → `minLength`/`maxLength`, `match` → `pattern`.
+- `openapi` option ('2.0' | '3.0' | '3.1') to mark `default: null` fields nullable, in each spec's own dialect.
+- `virtuals: 'auto'` (default): when a schema sets `toJSON: { virtuals: true }`, `id` and other serialized virtuals are documented, per schema level.
 - `omitFields` accepts dotted paths (`'address.country'`) that reach into nested objects, subdocuments and document arrays (upstream #44).
 - `refs` option: emit `$ref` for ObjectId refs, with a configurable prefix (upstream #63).
 - A schema can be passed directly: `m2s(schema)`. Models are no longer required, for example in the browser or Next.js (upstream #57).
@@ -39,6 +42,15 @@ The converter now walks Mongoose's compiled SchemaTypes (`schema.paths`) instead
 - An `enum` on an array is on `items` instead of on the array.
 - Requires Node 18+.
 - The `bson` import is removed. The package has no runtime dependencies.
+
+### Dogfooding
+
+I converted 98 Mongoose models from 11 production repos (Mongoose 8.6 to 9.13; 963 schema paths). Each repo's spec validates as both OpenAPI 3.0 and 3.1.
+
+- **1.5.1** produces invalid output for models in 8 of the 11 repos: mongoose-internal type names (`schemaobjectid`, `buffer`) or empty `required: []` arrays.
+- **Round trip:** documents generated from each schema must pass Mongoose validation, and their JSON must match the schema.
+  - Before the three additions above, 23 models failed this check.
+  - After them, 2 fail, and both use a construct a schema can't express: a `Buffer` field, and a custom `validate` function.
 
 ### Tooling
 

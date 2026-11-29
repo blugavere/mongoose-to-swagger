@@ -85,6 +85,8 @@ m2s(Model, {
   omitFields: ['_id', 'address.country'],
   omitMongooseInternals: true,      // drop __v and id (default: true)
   refs: false,                      // emit $ref for ObjectId refs (default: false)
+  openapi: '3.1',                   // how to write nullable fields (default: not emitted)
+  virtuals: 'auto',                 // include virtuals Mongoose serializes (default: 'auto')
 });
 ```
 
@@ -93,6 +95,8 @@ m2s(Model, {
 | `props` | `[]` | Extra options to copy from a path onto its schema. `description`, `enum` and `required` are always extracted. A `null` value is kept (`default: null`); functions (`default: Date.now`) are skipped. Structural keys (`type`, `items`, `properties`, …) are never overwritten. |
 | `omitFields` | `[]` | A bare name (`'_id'`) is omitted at every depth. A dotted path (`'address.country'`) omits only that field, including inside subdocuments and document arrays. |
 | `omitMongooseInternals` | `true` | Omits `__v` and `id`. |
+| `openapi` | unset | The spec dialect for nullable fields (`default: null`): `'2.0'` → `x-nullable: true`, `'3.0'` → `nullable: true`, `'3.1'` → `type: ['string', 'null']` (and `null` joins an `enum`). Unset: nullability is not emitted, as in 1.x. |
+| `virtuals` | `'auto'` | With `toJSON: { virtuals: true }` on a schema, Mongoose puts `id` and other virtuals in the JSON, so they're documented (`id` as a read-only string, others as `{ readOnly: true }`). `false` never includes them. Populate virtuals are skipped. |
 | `refs` | `false` | `true` turns `{ type: ObjectId, ref: 'User' }` into `{ $ref: '#/components/schemas/User' }`; a string sets the prefix (e.g. `'#/definitions/'`). Off by default because an unpopulated ref is a string id. |
 
 ## Type mapping
@@ -114,12 +118,14 @@ m2s(Model, {
 | `Union` (Mongoose 9) | `{ anyOf: [...] }` |
 | Custom SchemaType | `{}` (any) |
 
+Validators with a JSON Schema equivalent carry over: `min`/`max` → `minimum`/`maximum` (numbers), `minlength`/`maxlength` → `minLength`/`maxLength`, and `match` → `pattern` (skipped for `i`/`m`/`s`/`y` regexes, which a JSON Schema pattern can't express). Custom `validate` functions can't be carried over.
+
 `required: true` and `required: [true, 'message']` are required. A `required` function is conditional, so it is not. A plain nested object is required when any of its fields is, because Mongoose validates those fields on every save. Recursive schemas stop at the point of recursion with `{ type: 'object' }`.
 
 ### Known limitations
 
 - **Serialization is not modeled.** The schema describes the fields. By default, `Decimal128` serializes to `{ "$numberDecimal": "…" }` and `Buffer` to `{ "type": "Buffer", "data": [...] }`, and on Mongoose 6–8 `UUID` serializes as a Buffer. Most APIs transform these values before sending them. If yours doesn't, override those properties.
-- **Virtuals are not included.**
+- **Virtuals are included only when Mongoose serializes them** (`toJSON: { virtuals: true }`). Their types aren't known statically, except `id`.
 - `discriminator` models are documented one at a time: `m2s(FooJob)` includes the base fields and the discriminator key.
 
 ## Migrating from 1.x

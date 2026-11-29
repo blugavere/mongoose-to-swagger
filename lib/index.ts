@@ -37,10 +37,22 @@ namespace documentModel {
      * e.g. `'#/definitions/'` for Swagger 2.0. Default `false`: an unpopulated ref is a string.
      */
     refs?: boolean | string;
+    /**
+     * The spec the output is for. Only affects how a nullable field (`default: null`) is written:
+     * `'2.0'` → `x-nullable: true`, `'3.0'` → `nullable: true`, `'3.1'` → `type: ['string', 'null']`.
+     * Unset (default): nullability is not emitted, as in 1.x.
+     */
+    openapi?: '2.0' | '3.0' | '3.1';
+    /**
+     * Document virtuals that appear in JSON. `'auto'` (default) includes them only when the schema
+     * sets `toJSON: { virtuals: true }`, which is when Mongoose serializes them; `false` never does.
+     * `id` is a string; other virtuals have no static type and are emitted as `{ readOnly: true }`.
+     */
+    virtuals?: 'auto' | false;
   }
 
   export interface SchemaObject {
-    type?: JsonType;
+    type?: JsonType | [JsonType, 'null'];
     format?: string;
     enum?: unknown[];
     description?: string;
@@ -75,7 +87,12 @@ type Field = documentModel.Field;
 interface Context {
   props: string[];
   omit: Set<string>;
+  omitInternals: boolean;
+  /** Mongoose internals hidden at the current schema level (recomputed per subdocument schema). */
+  levelOmit: Set<string>;
   refPrefix: string | null;
+  openapi: '2.0' | '3.0' | '3.1' | null;
+  virtuals: boolean;
   stack: unknown[];
 }
 
@@ -146,7 +163,69 @@ const arrayElementType = (schemaType: any): any =>
 /** The SchemaType of a Map's values. */
 const mapValueType = (schemaType: any): any => schemaType.$__schemaType ?? null;
 
-const isOmitted = (ctx: Context, name: string, path: string): boolean => ctx.omit.has(name) || ctx.omit.has(path);
+const isOmitted = (ctx: Context, name: string, path: string): boolean =>
+  ctx.omit.has(name) || ctx.omit.has(path) || ctx.levelOmit.has(name);
+
+/** `toJSON: { virtuals: true }` makes Mongoose serialize virtuals, including `id`. */
+const serializesVirtuals = (schema: any): boolean => schema?.options?.toJSON?.virtuals === true;
+
+/** `[value, message]` → value. */
+const unwrap = (value: unknown): unknown => (Array.isArray(value) ? value[0] : value);
+
+const NUMERIC = new Set(['number', 'decimal128', 'double', 'int32', 'bigint']);
+
+/** Mongoose validators that have a JSON Schema equivalent. */
+const copyConstraints = (target: SchemaObject, instance: string, options: any): void => {
+  if (NUMERIC.has(instance)) {
+    const min = unwrap(options.min);
+    const max = unwrap(options.max);
+    if (typeof min === 'number') {
+      target.minimum = min;
+    }
+
+    if (typeof max === 'number') {
+      target.maximum = max;
+    }
+  }
+
+  if (instance === 'string') {
+    const minLength = unwrap(options.minLength ?? options.minlength);
+    const maxLength = unwrap(options.maxLength ?? options.maxlength);
+    if (typeof minLength === 'number') {
+      target.minLength = minLength;
+    }
+
+    if (typeof maxLength === 'number') {
+      target.maxLength = maxLength;
+    }
+
+    const match = unwrap(options.match);
+    // JSON Schema patterns have no flags; a case-insensitive or multiline regex can't be expressed faithfully.
+    if (match instanceof RegExp && !/[imsy]/.test(match.flags)) {
+      target.pattern = match.source;
+    }
+  }
+};
+
+/** Mark a schema as accepting null, in the spec's own dialect. */
+const makeNullable = (schema: SchemaObject, ctx: Context): void => {
+  if (!ctx.openapi || schema.$ref) {
+    return;
+  }
+
+  if (ctx.openapi === '2.0') {
+    schema['x-nullable'] = true;
+  } else if (ctx.openapi === '3.0') {
+    schema.nullable = true;
+  } else if (typeof schema.type === 'string') {
+    schema.type = [schema.type, 'null'];
+    if (Array.isArray(schema.enum)) {
+      schema.enum = [...schema.enum, null];
+    }
+  } else if (schema.anyOf) {
+    schema.anyOf = [...schema.anyOf, { type: 'null' as any }];
+  }
+};
 
 /** Copy whitelisted meta props from a path's options. */
 const copyMeta = (target: SchemaObject, options: any, ctx: Context): void => {
@@ -233,8 +312,42 @@ interface Entry extends Converted {
   name: string;
 }
 
-const collectFields = (schema: any, ctx: Context, basePath: string): Entry[] =>
-  entriesFromNodes(buildPathTree(schema), ctx, basePath);
+const collectFields = (schema: any, ctx: Context, basePath: string): Entry[] => {
+  const withVirtuals = ctx.virtuals && serializesVirtuals(schema);
+  const internals = ctx.omitInternals ? MONGOOSE_INTERNALS.filter(name => !(withVirtuals && name === 'id')) : [];
+  const entries = entriesFromNodes(buildPathTree(schema), { ...ctx, levelOmit: new Set(internals) }, basePath);
+  if (withVirtuals) {
+    entries.push(...virtualEntries(schema, ctx, basePath, entries));
+  }
+
+  return entries;
+};
+
+const virtualEntries = (schema: any, ctx: Context, basePath: string, existing: Entry[]): Entry[] => {
+  const taken = new Set(existing.map(entry => entry.name));
+  const entries: Entry[] = [];
+  // Mongoose adds the `id` virtual when the schema is compiled into a model; a bare schema may not have it yet.
+  const names = Object.keys(schema.virtuals ?? {});
+  if (!names.includes('id')) {
+    names.unshift('id');
+  }
+
+  for (const name of names) {
+    const path = basePath ? `${basePath}.${name}` : name;
+    // nested virtual paths ("a.b") and populate virtuals are skipped; the latter serialize as documents
+    if (name.includes('.') || taken.has(name) || ctx.omit.has(name) || ctx.omit.has(path) || schema.virtuals[name]?.options?.ref) {
+      continue;
+    }
+
+    if (name === 'id' && schema.options?.id === false) {
+      continue;
+    }
+
+    entries.push({ name, schema: name === 'id' ? { type: 'string', readOnly: true } : { readOnly: true }, required: false });
+  }
+
+  return entries;
+};
 
 const entriesFromNodes = (nodes: Map<string, PathNode>, ctx: Context, basePath: string): Entry[] => {
   const entries: Entry[] = [];
@@ -384,7 +497,12 @@ const convertSchemaType = (schemaType: any, ctx: Context, path: string): Convert
     }
   }
 
+  copyConstraints(schema, instance, options);
   copyMeta(schema, options, ctx);
+  if (hasOwn(options, 'default') && options.default === null && !required) {
+    makeNullable(schema, ctx);
+  }
+
   return { schema, required };
 };
 
@@ -482,7 +600,11 @@ function mapMongooseTypeToSwaggerType(type: any): JsonType | 'map' | null {
 }
 
 const buildContext = (options: Options = {}): Context => {
-  const { props = [], omitFields = [], omitMongooseInternals = true, refs = false } = options;
+  const { props = [], omitFields = [], omitMongooseInternals = true, refs = false, openapi, virtuals = 'auto' } = options;
+  if (openapi != null && !['2.0', '3.0', '3.1'].includes(openapi)) {
+    throw new TypeError(`mongoose-to-swagger: options.openapi must be '2.0', '3.0' or '3.1', got ${JSON.stringify(openapi)}`);
+  }
+
   let refPrefix: string | null = null;
   if (refs === true) {
     refPrefix = '#/components/schemas/';
@@ -492,8 +614,12 @@ const buildContext = (options: Options = {}): Context => {
 
   return {
     props: [...new Set([...DEFAULT_META_PROPS, ...props])],
-    omit: new Set([...(omitMongooseInternals ? MONGOOSE_INTERNALS : []), ...omitFields]),
+    omit: new Set(omitFields),
+    omitInternals: omitMongooseInternals,
+    levelOmit: new Set(),
     refPrefix,
+    openapi: openapi ?? null,
+    virtuals: virtuals === 'auto',
     stack: [],
   };
 };
