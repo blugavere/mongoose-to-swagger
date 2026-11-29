@@ -65,7 +65,7 @@ I converted 98 Mongoose models from 11 production repos (Mongoose 8.6 to 9.13; 9
 ### Tooling
 
 - TypeScript 5, Mocha 11, ESLint 10 and c8.
-- GitHub Actions runs Node 20, 22 and 24 against Mongoose 6, 7, 8 and 9.
+- GitHub Actions runs Node 20, 22, 24 and 26 (the current LTS) against Mongoose 6, 7, 8 and 9.
 - New tests:
   - a regression test per issue
   - Swagger 2.0, OpenAPI 3.0 and 3.1 validation
