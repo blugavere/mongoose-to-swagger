@@ -70,6 +70,14 @@ describe('public API', () => {
     });
   });
 
+  describe('root schema', () => {
+    it("is typed as an object, so a $ref to it rejects non-objects", () => {
+      const out = m2s(new Schema({ name: String }));
+      expect(out.type).to.equal('object');
+      expect(Object.keys(out)).to.deep.equal(['title', 'type', 'properties']);
+    });
+  });
+
   describe('input forms', () => {
     it('accepts a model, a schema, { schema } and { schema, modelName }', () => {
       const schema = new Schema({ a: String });

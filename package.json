@@ -31,7 +31,8 @@
     "test:matrix": "node scripts/test-matrix.mjs",
     "test:package": "node scripts/test-package.mjs",
     "coverage": "c8 --reporter=text --reporter=lcov mocha",
-    "prepublishOnly": "npm run typecheck && npm run lint && npm run test:matrix && npm run build && npm run test:package"
+    "prepublishOnly": "npm run typecheck && npm run lint && npm run test:matrix && npm run build && npm run test:package",
+    "demo": "tsx examples/demo/src/app.ts"
   },
   "license": "MIT",
   "files": [
@@ -49,6 +50,7 @@
     "@apidevtools/swagger-parser": "^13.1.0",
     "@eslint/js": "^10.0.1",
     "@types/chai": "^4.3.20",
+    "@types/express": "^5.0.6",
     "@types/mocha": "^10.0.10",
     "@types/node": "^20.19.43",
     "ajv": "^8.20.0",
@@ -57,12 +59,14 @@
     "c8": "^12.0.0",
     "chai": "^4.5.0",
     "eslint": "^10.16.0",
+    "express": "^5.3.0",
     "globals": "^17.14.0",
     "mocha": "^11.8.0",
     "mongoose": "^9.13.1",
     "mongoose6": "npm:mongoose@^6.13.13",
     "mongoose7": "npm:mongoose@^7.8.14",
     "mongoose8": "npm:mongoose@^8.24.11",
+    "swagger-ui-dist": "^5.36.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0"

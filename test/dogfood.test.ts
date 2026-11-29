@@ -104,7 +104,7 @@ describe('dogfooding fixes', () => {
       const { title, ...rest } = m2s(Model, { openapi: '3.1' });
       const json = JSON.parse(JSON.stringify(new Model({ name: 'x' }).toJSON()));
       expect(json.notes).to.equal(null);
-      const validate = new Ajv({ strict: false }).compile({ type: 'object', ...rest });
+      const validate = new Ajv({ strict: false }).compile(rest);
       expect(validate(json), JSON.stringify(validate.errors)).to.equal(true);
       expect(title).to.be.a('string');
     });
@@ -138,7 +138,7 @@ describe('dogfooding fixes', () => {
       const { title, ...rest } = m2s(Model, { openapi: '3.1', nullable: 'optional' });
       const json = JSON.parse(JSON.stringify(new Model({ character: null, start: new Date() }).toJSON()));
       expect(json.character).to.equal(null);
-      const validate = new Ajv({ strict: false }).compile({ type: 'object', ...rest });
+      const validate = new Ajv({ strict: false }).compile(rest);
       expect(validate(json), JSON.stringify(validate.errors)).to.equal(true);
       expect(title).to.be.a('string');
     });
@@ -195,7 +195,7 @@ describe('dogfooding fixes', () => {
       const Model = model(new Schema({ name: String, tags: [String] }, { toJSON: { virtuals: true } }));
       const { title, ...rest } = m2s(Model);
       const json = JSON.parse(JSON.stringify(new Model({ name: 'n', tags: ['t'] }).toJSON()));
-      const validate = new Ajv({ strict: false }).compile({ type: 'object', ...rest, additionalProperties: false });
+      const validate = new Ajv({ strict: false }).compile({ ...rest, additionalProperties: false });
       expect(validate(json), JSON.stringify(validate.errors)).to.equal(true);
       expect(title).to.equal(Model.modelName);
     });

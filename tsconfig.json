@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "outDir": "dist"
   },
-  "include": ["lib", "test"]
+  "include": ["lib", "test", "examples/demo/src"]
 }

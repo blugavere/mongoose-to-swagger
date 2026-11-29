@@ -38,6 +38,7 @@ The converter now walks Mongoose's compiled SchemaTypes (`schema.paths`) instead
 
 ### Changed (breaking)
 
+- The model's root schema has `type: 'object'`. Without it, a `$ref` to the model accepted any non-object value.
 - Inline document arrays (`[{ body: String }]`) include the `_id` that Mongoose adds to each element.
 - Plain nested objects carry their own `required` list, and are required on their parent when any of their fields is.
 - An `enum` on an array is on `items` instead of on the array.
@@ -71,7 +72,7 @@ I converted 98 Mongoose models from 11 production repos (Mongoose 8.6 to 9.13; 9
   - a cross-version output check
   - a round-trip property test against real Mongoose documents
   - a packed-tarball smoke test (CJS, ESM and TypeScript)
-- Removed the `examples/demo` app, which pinned Mongoose 5 and old Express, and replaced it with `examples/openapi.js`. This supersedes the open Dependabot PRs.
+- The live demo (`examples/demo`, `npm run demo`) is rebuilt on Express 5, Mongoose 9 and Swagger UI 5. Swagger UI now comes from `swagger-ui-dist` instead of a vendored 2017 copy, which supersedes the open Dependabot PRs. It serves Swagger 2.0 and OpenAPI 3.1 documents side by side, and `test/demo.test.ts` runs it in CI. `examples/openapi.js` is new.
 
 ### Not changed
 

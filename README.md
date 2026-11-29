@@ -33,6 +33,7 @@ const schema = m2s(Cat);
 ```json
 {
   "title": "Cat",
+  "type": "object",
   "required": ["name"],
   "properties": {
     "name": { "type": "string", "description": "Name of the cat" },
@@ -75,7 +76,7 @@ doc.components.schemas[title] = schema;            // OpenAPI 3.x
 // doc.definitions[title] = m2s(Cat, { refs: '#/definitions/' });   // Swagger 2.0
 ```
 
-See [`examples/openapi.js`](examples/openapi.js) for a complete document.
+See [`examples/openapi.js`](examples/openapi.js) for a complete document, and the **live demo** in [`examples/demo`](examples/demo): an Express app that serves its model's Swagger 2.0 and OpenAPI 3.1 documents in Swagger UI (`npm run demo` → http://localhost:3000).
 
 ## Options
 
@@ -151,6 +152,7 @@ npm test                    # Mongoose 9
 npm run test:matrix         # Mongoose 6, 7, 8 and 9
 npm run lint && npm run typecheck
 npm run build && npm run test:package   # pack, install and use the tarball
+npm run demo                # live demo in Swagger UI on :3000
 ```
 
 `MONGOOSE_VERSION=6 npm test` runs the suite against one major. The suite includes a regression test for every reported issue, validation against Swagger 2.0 and OpenAPI 3.0/3.1, a same-output check across Mongoose 6–9, and a round-trip property test: random documents generated from the schema must be accepted by Mongoose, and their JSON must validate against the schema.

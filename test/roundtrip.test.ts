@@ -138,7 +138,7 @@ const ajvFor = () => {
 describe(`round trip: generated schema vs. Mongoose documents (mongoose ${major}, ${ITERATIONS} seeds)`, () => {
   const Model = kitchenSinkModel({ serializableOnly: true });
   const { title, ...rootSchema } = m2s(Model);
-  const schema = { type: 'object', ...rootSchema };
+  const schema = rootSchema;
   const validate = ajvFor().compile(closed(schema));
 
   it('the generated schema has a title', () => {

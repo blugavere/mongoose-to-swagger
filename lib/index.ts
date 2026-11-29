@@ -79,6 +79,7 @@ namespace documentModel {
 
   export interface ModelSchema {
     title?: string;
+    type: 'object';
     required?: string[];
     /** Typed loosely (as in 1.x) so callers can walk nested properties without casts. */
     properties: Record<string, any>;
@@ -688,7 +689,8 @@ function documentModel(Model: any, options: Options = {}): documentModel.ModelSc
   const { schema, title } = resolveInput(Model);
   ctx.stack.push(schema);
   const { properties = {}, required } = objectFromFields(collectFields(schema, ctx, ''));
-  const result: documentModel.ModelSchema = { title, required, properties };
+  // `type: 'object'` makes the schema reject non-objects, which matters wherever it is the target of a $ref
+  const result: documentModel.ModelSchema = { title, type: 'object', required, properties };
   if (!result.required || result.required.length === 0) {
     delete result.required;
   }
