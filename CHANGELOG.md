@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-11-29)
 
 The converter now walks Mongoose's compiled SchemaTypes (`schema.paths`) instead of the raw schema definition. Output is identical across Mongoose 6, 7, 8 and 9.
 

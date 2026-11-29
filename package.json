@@ -1,6 +1,6 @@
 {
   "name": "mongoose-to-swagger",
-  "version": "2.0.0-rc.0",
+  "version": "2.0.0",
   "description": "Convert Mongoose schemas and models into OpenAPI / Swagger schema objects. Supports Mongoose 6, 7, 8 and 9.",
   "author": {
     "name": "Ben Lugavere",
