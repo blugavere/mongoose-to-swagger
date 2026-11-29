@@ -1,8 +1,7 @@
 {
   "name": "mongoose-to-swagger",
-  "version": "1.5.1",
-  "description": "Conversion library for transforming Mongoose schema objects into Swagger schema definitions.",
-  "homepage": "",
+  "version": "2.0.0",
+  "description": "Convert Mongoose schemas and models into OpenAPI / Swagger schema objects. Supports Mongoose 6, 7, 8 and 9.",
   "author": {
     "name": "Ben Lugavere",
     "email": "ben@wilderinnovation.com",
@@ -10,45 +9,66 @@
   },
   "main": "dist/index.js",
   "keywords": [
+    "mongoose",
     "swagger",
     "openapi",
-    "doc",
-    "docs",
+    "openapi3",
+    "json-schema",
+    "schema",
     "documentation",
-    "mongoose"
+    "mongodb"
   ],
-  "devDependencies": {
-    "@types/chai": "4.2.4",
-    "@types/mocha": "8.2.2",
-    "@types/mongoose": "5.10.4",
-    "@types/node": "14.14.37",
-    "@typescript-eslint/parser": "2.6.0",
-    "chai": "4.2.0",
-    "eslint": "6.6.0",
-    "eslint-config-xo-space": "0.21.0",
-    "eslint-import-resolver-typescript": "2.0.0",
-    "eslint-plugin-chai-friendly": "0.5.0",
-    "eslint-plugin-typescript": "0.14.0",
-    "mocha": "9.2.2",
-    "mongoose": "6.0.10",
-    "nyc": "14.1.1",
-    "source-map-support": "0.5.16",
-    "ts-node": "8.4.1",
-    "typescript": "4.2.3"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blugavere/mongoose-to-swagger.git"
   },
-  "repository": "blugavere/mongoose-to-swagger",
   "scripts": {
-    "clean": "rm -rf .nyc_output dist",
-    "coverage": "nyc report --reporter=text-lcov | coveralls",
-    "lint": "eslint ./lib --ext .ts",
-    "test:watch": "mocha lib/*.test.js --watch",
-    "test": "mocha lib/*.test.ts",
-    "build": "tsc",
-    "prepublish": "npm run build"
+    "clean": "rm -rf dist coverage",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "mocha",
+    "test:matrix": "node scripts/test-matrix.mjs",
+    "test:package": "node scripts/test-package.mjs",
+    "coverage": "c8 --reporter=text --reporter=lcov mocha",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm run test:matrix && npm run build && npm run test:package",
+    "demo": "tsx examples/05-express-swagger-ui.ts"
   },
-  "dependencies": {},
   "license": "MIT",
   "files": [
     "dist"
-  ]
+  ],
+  "bugs": {
+    "url": "https://github.com/blugavere/mongoose-to-swagger/issues"
+  },
+  "types": "dist/index.d.ts",
+  "engines": {
+    "node": ">=18"
+  },
+  "sideEffects": false,
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
+    "@eslint/js": "^10.0.1",
+    "@types/chai": "^4.3.20",
+    "@types/express": "^5.0.6",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.19.43",
+    "ajv": "^8.20.0",
+    "ajv-draft-04": "^1.0.0",
+    "ajv-formats": "^3.0.1",
+    "c8": "^12.0.0",
+    "chai": "^4.5.0",
+    "eslint": "^10.16.0",
+    "express": "^5.3.0",
+    "globals": "^17.14.0",
+    "mocha": "^11.8.0",
+    "mongoose": "^9.13.1",
+    "mongoose6": "npm:mongoose@^6.13.13",
+    "mongoose7": "npm:mongoose@^7.8.14",
+    "mongoose8": "npm:mongoose@^8.24.11",
+    "swagger-ui-dist": "^5.36.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
 }
