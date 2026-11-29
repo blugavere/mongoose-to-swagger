@@ -86,6 +86,7 @@ m2s(Model, {
   omitMongooseInternals: true,      // drop __v and id (default: true)
   refs: false,                      // emit $ref for ObjectId refs (default: false)
   openapi: '3.1',                   // how to write nullable fields (default: not emitted)
+  nullable: 'optional',             // which fields are nullable (default: 'default-null')
   virtuals: 'auto',                 // include virtuals Mongoose serializes (default: 'auto')
 });
 ```
@@ -96,6 +97,7 @@ m2s(Model, {
 | `omitFields` | `[]` | A bare name (`'_id'`) is omitted at every depth. A dotted path (`'address.country'`) omits only that field, including inside subdocuments and document arrays. |
 | `omitMongooseInternals` | `true` | Omits `__v` and `id`. |
 | `openapi` | unset | The spec dialect for nullable fields (`default: null`): `'2.0'` → `x-nullable: true`, `'3.0'` → `nullable: true`, `'3.1'` → `type: ['string', 'null']` (and `null` joins an `enum`). Unset: nullability is not emitted, as in 1.x. |
+| `nullable` | `'default-null'` | Which fields are nullable when `openapi` is set: fields with `default: null`, or `'optional'` for every field that isn't required. Mongoose stores `null` for any optional path, so `'optional'` is the accurate choice for documents read back from the database. Array elements are never marked. |
 | `virtuals` | `'auto'` | With `toJSON: { virtuals: true }` on a schema, Mongoose puts `id` and other virtuals in the JSON, so they're documented (`id` as a read-only string, others as `{ readOnly: true }`). `false` never includes them. Populate virtuals are skipped. |
 | `refs` | `false` | `true` turns `{ type: ObjectId, ref: 'User' }` into `{ $ref: '#/components/schemas/User' }`; a string sets the prefix (e.g. `'#/definitions/'`). Off by default because an unpopulated ref is a string id. |
 

@@ -44,6 +44,11 @@ namespace documentModel {
      */
     openapi?: '2.0' | '3.0' | '3.1';
     /**
+     * Which fields are nullable (needs `openapi`). `'default-null'` (default): fields with `default: null`.
+     * `'optional'`: every field that isn't required, because Mongoose stores `null` for any optional path.
+     */
+    nullable?: 'default-null' | 'optional';
+    /**
      * Document virtuals that appear in JSON. `'auto'` (default) includes them only when the schema
      * sets `toJSON: { virtuals: true }`, which is when Mongoose serializes them; `false` never does.
      * `id` is a string; other virtuals have no static type and are emitted as `{ readOnly: true }`.
@@ -88,10 +93,13 @@ interface Context {
   props: string[];
   omit: Set<string>;
   omitInternals: boolean;
+  /** Converting an array element: elements aren't "optional fields", so `nullable: 'optional'` doesn't apply. */
+  inArray?: boolean;
   /** Mongoose internals hidden at the current schema level (recomputed per subdocument schema). */
   levelOmit: Set<string>;
   refPrefix: string | null;
   openapi: '2.0' | '3.0' | '3.1' | null;
+  nullableOptional: boolean;
   virtuals: boolean;
   stack: unknown[];
 }
@@ -499,7 +507,8 @@ const convertSchemaType = (schemaType: any, ctx: Context, path: string): Convert
 
   copyConstraints(schema, instance, options);
   copyMeta(schema, options, ctx);
-  if (hasOwn(options, 'default') && options.default === null && !required) {
+  const defaultsToNull = hasOwn(options, 'default') && options.default === null;
+  if (!required && (defaultsToNull || (ctx.nullableOptional && !ctx.inArray))) {
     makeNullable(schema, ctx);
   }
 
@@ -513,7 +522,7 @@ const convertArray = (schemaType: any, options: any, ctx: Context, path: string)
   }
 
   const element = arrayElementType(schemaType);
-  let items = element ? convertSchemaType(element, ctx, path).schema : mixedSchema();
+  let items = element ? convertSchemaType(element, { ...ctx, inArray: true }, path).schema : mixedSchema();
 
   // `{ type: [ObjectId], ref: 'User' }` puts the ref on the array, not the element
   if (!items.$ref && hasOwn(options, 'ref')) {
@@ -600,7 +609,11 @@ function mapMongooseTypeToSwaggerType(type: any): JsonType | 'map' | null {
 }
 
 const buildContext = (options: Options = {}): Context => {
-  const { props = [], omitFields = [], omitMongooseInternals = true, refs = false, openapi, virtuals = 'auto' } = options;
+  const { props = [], omitFields = [], omitMongooseInternals = true, refs = false, openapi, virtuals = 'auto', nullable = 'default-null' } = options;
+  if (!['default-null', 'optional'].includes(nullable)) {
+    throw new TypeError(`mongoose-to-swagger: options.nullable must be 'default-null' or 'optional', got ${JSON.stringify(nullable)}`);
+  }
+
   if (openapi != null && !['2.0', '3.0', '3.1'].includes(openapi)) {
     throw new TypeError(`mongoose-to-swagger: options.openapi must be '2.0', '3.0' or '3.1', got ${JSON.stringify(openapi)}`);
   }
@@ -619,6 +632,7 @@ const buildContext = (options: Options = {}): Context => {
     levelOmit: new Set(),
     refPrefix,
     openapi: openapi ?? null,
+    nullableOptional: nullable === 'optional',
     virtuals: virtuals === 'auto',
     stack: [],
   };

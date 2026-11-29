@@ -25,6 +25,7 @@ The converter now walks Mongoose's compiled SchemaTypes (`schema.paths`) instead
 
 - Validators with a JSON Schema equivalent: `min`/`max` → `minimum`/`maximum`, `minlength`/`maxlength` → `minLength`/`maxLength`, `match` → `pattern`.
 - `openapi` option ('2.0' | '3.0' | '3.1') to mark `default: null` fields nullable, in each spec's own dialect.
+- `nullable: 'optional'` marks every non-required field nullable, because Mongoose stores `null` for any optional path. The default, `'default-null'`, only marks `default: null` fields.
 - `virtuals: 'auto'` (default): when a schema sets `toJSON: { virtuals: true }`, `id` and other serialized virtuals are documented, per schema level.
 - `omitFields` accepts dotted paths (`'address.country'`) that reach into nested objects, subdocuments and document arrays (upstream #44).
 - `refs` option: emit `$ref` for ObjectId refs, with a configurable prefix (upstream #63).
@@ -51,6 +52,14 @@ I converted 98 Mongoose models from 11 production repos (Mongoose 8.6 to 9.13; 9
 - **Round trip:** documents generated from each schema must pass Mongoose validation, and their JSON must match the schema.
   - Before the three additions above, 23 models failed this check.
   - After them, 2 fail, and both use a construct a schema can't express: a `Buffer` field, and a custom `validate` function.
+
+### End-to-end
+
+`npm link`ed into four repos (poe-local-analytics, slop-detector, family-relocation and the combatstrips content-api). Each repo resolves the package through its own `node_modules`, builds an OpenAPI 3.1 document from its models, and validates its real stored documents against that document.
+
+- 14,345 stored documents match.
+- poe-local-analytics also served the document from its running Express 5 API. Its typecheck and 51 tests pass, and the API still works after esbuild bundles the package into its single-file build.
+- One stored `character: null` exposed the need for `nullable: 'optional'`.
 
 ### Tooling
 

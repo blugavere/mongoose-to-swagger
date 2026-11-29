@@ -110,6 +110,48 @@ describe('dogfooding fixes', () => {
     });
   });
 
+  describe("nullable: 'optional' (found by validating stored documents from a running API)", () => {
+    it('marks every non-required field nullable, but not array elements', () => {
+      const out = m2s(new Schema({
+        character: String,
+        name: { type: String, required: true },
+        tags: [String],
+        sub: new Schema({ a: String }),
+      }), { openapi: '3.1', nullable: 'optional' });
+      expect(out.properties.character).to.deep.equal({ type: ['string', 'null'] });
+      expect(out.properties.name).to.deep.equal({ type: 'string' });
+      expect(out.properties.tags).to.deep.equal({ type: ['array', 'null'], items: { type: 'string' } });
+      expect(out.properties.sub.type).to.deep.equal(['object', 'null']);
+      expect(out.properties.sub.properties.a).to.deep.equal({ type: ['string', 'null'] });
+    });
+
+    it('needs openapi to have any effect', () => {
+      expect(m2s(new Schema({ a: String }), { nullable: 'optional' }).properties.a).to.deep.equal({ type: 'string' });
+    });
+
+    it('rejects an unknown value', () => {
+      expect(() => m2s(new Schema({ a: String }), { nullable: 'always' as any })).to.throw(TypeError, /nullable/);
+    });
+
+    it('a stored document with an explicit null validates', () => {
+      const Model = model(new Schema({ character: String, start: Date }));
+      const { title, ...rest } = m2s(Model, { openapi: '3.1', nullable: 'optional' });
+      const json = JSON.parse(JSON.stringify(new Model({ character: null, start: new Date() }).toJSON()));
+      expect(json.character).to.equal(null);
+      const validate = new Ajv({ strict: false }).compile({ type: 'object', ...rest });
+      expect(validate(json), JSON.stringify(validate.errors)).to.equal(true);
+      expect(title).to.be.a('string');
+    });
+
+    it('validates as OpenAPI 3.0 and 3.1', async () => {
+      for (const [openapi, docVersion] of [['3.0', '3.0.3'], ['3.1', '3.1.0']] as const) {
+        const { title, ...rest } = m2s(model(new Schema({ a: String, b: [Number], c: { d: String } })), { openapi, nullable: 'optional' });
+        const doc = { openapi: docVersion, info: { title: 't', version: '1' }, paths: {}, components: { schemas: { [title!]: rest } } };
+        await SwaggerParser.validate(JSON.parse(JSON.stringify(doc)));
+      }
+    });
+  });
+
   describe('virtuals that Mongoose serializes', () => {
     it('includes id (and other virtuals) when toJSON.virtuals is on', () => {
       const schema = new Schema({ first: String, last: String }, { toJSON: { virtuals: true } });
