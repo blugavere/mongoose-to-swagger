@@ -64,7 +64,7 @@ I converted 98 Mongoose models from 11 production repos (Mongoose 8.6 to 9.13; 9
 
 ### Tooling
 
-- TypeScript 5, Mocha 11, ESLint 10 and c8.
+- TypeScript 6, Mocha 11, ESLint 10 and c8. The tsconfig uses `node16` module resolution and lists `types` explicitly, so it also works under TypeScript 7.
 - GitHub Actions runs Node 20, 22, 24 and 26 (the current LTS) against Mongoose 6, 7, 8 and 9.
 - New tests:
   - a regression test per issue
