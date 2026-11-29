@@ -1,0 +1,63 @@
+# Changelog
+
+## 2.0.0 (unreleased)
+
+The converter now walks Mongoose's compiled SchemaTypes (`schema.paths`) instead of the raw schema definition. Output is identical across Mongoose 6, 7, 8 and 9.
+
+### Fixed
+
+- ObjectId fields came out as `type: "schemaobjectid"` on Mongoose 8 and 9 (fork #3, fork PR #5).
+- UUID came out as `"schemauuid"`; it is now `string` with `format: uuid` (fork #3).
+- Buffer came out as `"buffer"`; it is now `string` (fork PR #5).
+- Arrays declared as SchemaType instances, such as `schema.pick()` results, crashed with `Cannot read properties of undefined (reading '0')` (upstream PR #62). Mongoose 9 renamed the field that fix relied on, so it is handled both ways.
+- `field: Array` crashed (upstream #47).
+- A field named `description`, `enum` or `required` was read as schema metadata, which leaked `function String()` into the output (upstream #36, upstream PR #51).
+- Empty `required: []` arrays failed OpenAPI validation (upstream PR #50).
+- `{ type: { type: String }, postalCode: String }` lost every sibling property (upstream #49).
+- A custom `typeKey` was ignored (upstream #18).
+- `Maximum call stack size exceeded` on recursive schemas (upstream #64).
+- `default: null` was dropped when `default` was whitelisted (upstream #61).
+- Passing something that is not a model, such as a module exporting several models, failed with `Cannot read properties of undefined (reading 'tree')`. It now throws a `TypeError` that says what was passed (upstream #58, fork #2).
+- Required fields inside plain nested objects were silently dropped.
+- `required: [true, 'message']` was not treated as required.
+
+### Added
+
+- `omitFields` accepts dotted paths (`'address.country'`) that reach into nested objects, subdocuments and document arrays (upstream #44).
+- `refs` option: emit `$ref` for ObjectId refs, with a configurable prefix (upstream #63).
+- A schema can be passed directly: `m2s(schema)`. Models are no longer required, for example in the browser or Next.js (upstream #57).
+- `Int32`, `Double`, `BigInt` (integer/int64) and Mongoose 9 `Union` (`anyOf`).
+- `enum` accepts the `{ values, message }` form and TypeScript enum objects.
+- An `enum` on an array now goes on `items` (fork PR #4).
+- Exported TypeScript types: `Options`, `SchemaObject`, `ModelSchema` and `Field`.
+- `.default` export for ESM interop.
+
+### Changed (breaking)
+
+- Inline document arrays (`[{ body: String }]`) include the `_id` that Mongoose adds to each element.
+- Plain nested objects carry their own `required` list, and are required on their parent when any of their fields is.
+- An `enum` on an array is on `items` instead of on the array.
+- Requires Node 18+.
+- The `bson` import is removed. The package has no runtime dependencies.
+
+### Tooling
+
+- TypeScript 5, Mocha 11, ESLint 10 and c8.
+- GitHub Actions runs Node 20, 22 and 24 against Mongoose 6, 7, 8 and 9.
+- New tests:
+  - a regression test per issue
+  - Swagger 2.0, OpenAPI 3.0 and 3.1 validation
+  - a cross-version output check
+  - a round-trip property test against real Mongoose documents
+  - a packed-tarball smoke test (CJS, ESM and TypeScript)
+- Removed the `examples/demo` app, which pinned Mongoose 5 and old Express, and replaced it with `examples/openapi.js`. This supersedes the open Dependabot PRs.
+
+### Not changed
+
+- Swagger 2.0 output is still the default shape, and it is valid OpenAPI 3.0 and 3.1 too (upstream #26).
+- `require: true` (rather than `required`) is not treated as required, because Mongoose ignores it as well. Whitelist it with `props: ['require']` to copy it (upstream #27).
+- `omitFields: ['_id']` already removes `_id` (upstream #19).
+
+## 1.5.1
+
+- Repository moved to blugavere/mongoose-to-swagger.

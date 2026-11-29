@@ -1,19 +1,11 @@
-
 'use strict';
 
 module.exports = {
-  diff: true,
-  require: [
-    'source-map-support/register', 
-    'ts-node/register'
-  ],
+  require: ['tsx/cjs'],
   extension: ['ts'],
-  package: './package.json',
-  reporter: 'spec',
-  ui: 'bdd',
-  'watch-extensions': ['ts'],
+  spec: ['test/**/*.test.ts'],
+  reporter: process.env.MOCHA_REPORTER || 'spec',
   recursive: true,
   exit: true,
   checkLeaks: true,
-  bail: true,
 };
